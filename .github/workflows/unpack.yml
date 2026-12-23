@@ -1,0 +1,19 @@
+name: Unpack ZIP
+on:
+  workflow_dispatch:
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o ReShade-VK-Android.zip
+          cp -rn ReShade-VK-Android/. .
+          rm -rf ReShade-VK-Android ReShade-VK-Android.zip
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add -A
+          git commit -m "Unpack ReShade-VK-Android"
+          git push
