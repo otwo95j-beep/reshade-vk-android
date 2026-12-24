@@ -1,4 +1,4 @@
-name: Build ReShade-VK-Android (arm64-v8a)
+name: Build ReShade-VK Adreno Driver
 
 on:
   workflow_dispatch:
@@ -7,61 +7,37 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Unpack ZIP
+      - uses: actions/checkout@v4
+      - name: Unpack
         run: |
-          unzip -o ReShade-VK-Android.zip
-          rm -rf ReShade-VK-Android/.github
-          cp -r ReShade-VK-Android/. .
-          rm -rf ReShade-VK-Android
-
-      - name: Setup Android NDK
+          unzip -o ReShade-VK-Driver-Project.zip
+          rm -rf ReShade-VK-Driver/.github
+          cp -r ReShade-VK-Driver/. .
+          rm -rf ReShade-VK-Driver
+      - uses: nttld/setup-ndk@v1
         id: ndk
-        uses: nttld/setup-ndk@v1
         with:
           ndk-version: r26d
           link-to-sdk: false
-
-      - name: Install glslang-tools & cmake/ninja
-        run: |
+      - run: |
           sudo apt-get update -y
-          sudo apt-get install -y glslang-tools cmake ninja-build python3 curl
-
-      - name: Download stb_image.h (for PNG LUT support)
-        run: |
-          mkdir -p third_party
+          sudo apt-get install -y glslang-tools cmake ninja-build python3 curl zip
+          mkdir -p third_party generated build_spv
           curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o third_party/stb_image.h || true
-
-      - name: Compile GLSL 450 shaders to SPIR-V & embed
-        run: |
-          mkdir -p generated build_spv
           glslangValidator -V shaders/reshade_post.vert -o build_spv/reshade_post.vert.spv
           glslangValidator -V shaders/reshade_post.frag -o build_spv/reshade_post.frag.spv
           python3 scripts/embed_spv.py build_spv/reshade_post.vert.spv generated/reshade_vert_spv.hpp kReshadeVertSpv
           python3 scripts/embed_spv.py build_spv/reshade_post.frag.spv generated/reshade_frag_spv.hpp kReshadeFragSpv
-
-      - name: Configure & Build libVkLayer_reshade_android.so (arm64-v8a)
-        run: |
           cmake -B build -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="${{ steps.ndk.outputs.ndk-path }}/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-24 \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release
-
-      - name: Package release folder
-        run: |
-          mkdir -p dist/reshade/presets dist/reshade/textures
-          cp build/libVkLayer_reshade_android.so dist/
-          cp layer/VkLayer_reshade_android.json dist/
-          cp samples/config.ini dist/reshade/
-          cp samples/presets/*.ini dist/reshade/presets/
-          cp README.md dist/
-
-      - name: Upload built Vulkan Layer artifact
-        uses: actions/upload-artifact@v4
+          mkdir -p driver_pkg dist
+          cp driver_meta/meta.json build/libvulkan_reshade_proxy.so driver_pkg/
+          (cd driver_pkg && zip -r ../dist/ReShade-VK-AdrenoDriver.zip meta.json libvulkan_reshade_proxy.so)
+      - uses: actions/upload-artifact@v4
         with:
-          name: ReShade-VK-Android-arm64-v8a
+          name: ReShade-VK-AdrenoDriver-ImportReady
           path: dist/
