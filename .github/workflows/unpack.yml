@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unpack
         run: |
-          unzip -o ReShade-VK-Driver-Project.zip
+          unzip -o ReShade-VK-Driver-Project-v1.0.1.zip
           rm -rf ReShade-VK-Driver/.github
           cp -r ReShade-VK-Driver/. .
           rm -rf ReShade-VK-Driver
